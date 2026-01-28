@@ -1,0 +1,115 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Voice Chat</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .glow-effect {
+            animation: glow 2s ease-in-out infinite;
+        }
+        @keyframes glow {
+            0%, 100% { filter: drop-shadow(0 0 10px rgba(93, 254, 202, 0.5)); }
+            50% { filter: drop-shadow(0 0 20px rgba(93, 254, 202, 0.8)); }
+        }
+        .wave-animation {
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><path fill="none" stroke="rgba(93,254,202,0.3)" stroke-width="2" d="M100,10 a90,90 0 0,1 0,180 a90,90 0 0,1 0,-180"><animateTransform attributeName="transform" type="rotate" from="0 100 100" to="360 100 100" dur="10s" repeatCount="indefinite"/></path><path fill="none" stroke="rgba(93,254,202,0.5)" stroke-width="2" d="M100,20 a80,80 0 0,1 0,160 a80,80 0 0,1 0,-160"><animateTransform attributeName="transform" type="rotate" from="360 100 100" to="0 100 100" dur="10s" repeatCount="indefinite"/></path></svg>') no-repeat center;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 flex flex-col items-center justify-center min-h-screen text-white">
+    <div class="container text-center">
+        <h1 class="text-2xl md:text-4xl font-bold mb-8">How may I help you today?</h1>
+        
+        <div class="relative flex justify-center mb-12">
+            <div class="w-48 h-48 md:w-64 md:h-64 wave-animation glow-effect"></div>
+        </div>
+
+        <p class="text-sm md:text-base text-teal-300 italic max-w-md mx-auto">
+            This is not a real therapist. In case of emergency, ask the voice agent to schedule a meeting with a real therapist.
+        </p>
+
+        <p id="statusMessage" class="mt-6 text-sm text-gray-400 hidden">You lost your connection, please try again</p>
+    </div>
+
+    <script>
+        var vapiInstance = null;
+        const assistant = "fa67f549-f878-4812-a1f7-a1877b53db7a";
+        const apiKey = "553f9a73-6843-4f64-8f0c-0de023effabc";
+        
+        const buttonConfig = {
+            position: "center",
+            width: "200px",
+            height: "200px",
+            idle: { color: `rgb(93, 254, 202)`, type: "round", icon: `` },
+            loading: { color: `rgb(93, 124, 202)`, type: "round", icon: `` },
+            active: { color: `rgb(255, 0, 0)`, type: "round", icon: `` },
+        };
+
+        (function (d, t) {
+            var g = document.createElement(t),
+            s = d.getElementsByTagName(t)[0];
+            g.src = "https://cdn.jsdelivr.net/gh/VapiAI/html-script-tag@latest/dist/assets/index.js";
+            g.defer = true;
+            g.async = true;
+            s.parentNode.insertBefore(g, s);
+
+            g.onload = function () {
+                vapiInstance = window.vapiSDK.run({
+                    apiKey: apiKey,
+                    assistant: assistant,
+                    config: buttonConfig,
+                });
+
+                vapiInstance.on('call-start', () => {
+                    document.getElementById('statusMessage').classList.remove('hidden');
+                });
+
+                vapiInstance.on('call-end', () => {
+                    document.getElementById('statusMessage').classList.add('hidden');
+                });
+            };
+        })(document, "script");
+    </script>
+</body>
+</html>
